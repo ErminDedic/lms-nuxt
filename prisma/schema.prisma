@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  enrollments  Enrollment[]
+  sessions     QuizSession[]
+}
+
+model Category {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  description String?
+  enrollments Enrollment[]
+  sessions    QuizSession[]
+}
+
+model Enrollment {
+  id         String   @id @default(cuid())
+  userId     String
+  categoryId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@unique([userId, categoryId])
+}
+
+model QuizSession {
+  id             String         @id @default(cuid())
+  userId         String
+  categoryId     String
+  status         SessionStatus  @default(active)
+  startedAt      DateTime       @default(now())
+  completedAt    DateTime?
+  totalQuestions Int
+  score          Int            @default(0)
+  questions      Question[]
+
+  user     User     @relation(fields: [userId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+}
+
+enum SessionStatus {
+  active
+  completed
+}
+
+model Question {
+  id           String       @id @default(cuid())
+  sessionId    String
+  prompt       String
+  choice0      String
+  choice1      String
+  choice2      String
+  choice3      String
+  correctIndex Int
+  order        Int
+  userAnswer   UserAnswer?
+
+  session QuizSession @relation(fields: [sessionId], references: [id])
+
+  @@unique([sessionId, order])
+}
+
+model UserAnswer {
+  id            String    @id @default(cuid())
+  questionId    String    @unique
+  selectedIndex Int
+  isCorrect     Boolean
+  answeredAt    DateTime  @default(now())
+
+  question Question @relation(fields: [questionId], references: [id])
+}
